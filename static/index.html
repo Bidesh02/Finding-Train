@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find the Train</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="skeuo-body">
+    <!-- Ambient 3D Depth Lighting Overlay -->
+    <div class="ambient-glow" aria-hidden="true"></div>
+
+    <div class="container skeuo-container" id="main-content">
+        <!-- Floating Status Bar with 3D Orbiting Satellite -->
+        <header class="skeuo-topbar">
+            <div class="status-capsules">
+                <!-- Delayed Badge (Amber Gloss Capsule) -->
+                <div class="capsule-amber" id="pill-delay-tag">
+                    <span class="capsule-glass-glare"></span>
+                    <span class="capsule-text" id="delay-status-text">Delayed 15 min</span>
+                </div>
+                <!-- Live Badge (Emerald Neon Glass Capsule) -->
+                <div class="capsule-emerald" id="pill-live-tag">
+                    <span class="capsule-glass-glare"></span>
+                    <span class="neon-led"></span>
+                    <span class="capsule-text" id="live-status-text">Live · updated 10:00:43 AM</span>
+                </div>
+            </div>
+
+            <!-- Orbiting 3D Satellite Icon -->
+            <div class="satellite-orbit-wrap" title="GPS Satellite Telemetry Active">
+                <svg class="satellite-svg" width="56" height="48" viewBox="0 0 70 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <g class="sat-floating">
+                        <!-- Left Solar Wing -->
+                        <rect x="2" y="16" width="22" height="12" rx="2" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5"/>
+                        <line x1="8" y1="16" x2="8" y2="28" stroke="#3b82f6" stroke-width="1"/>
+                        <line x1="14" y1="16" x2="14" y2="28" stroke="#3b82f6" stroke-width="1"/>
+                        <line x1="20" y1="16" x2="20" y2="28" stroke="#3b82f6" stroke-width="1"/>
+                        <line x1="2" y1="22" x2="24" y2="22" stroke="#3b82f6" stroke-width="1"/>
+                        <!-- Center Core Body -->
+                        <rect x="26" y="12" width="18" height="20" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                        <circle cx="35" cy="22" r="5" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>
+                        <circle cx="35" cy="22" r="2" fill="#38bdf8"/>
+                        <!-- Gold Dish Dish Antenna -->
+                        <path d="M44 22 C48 16 56 16 60 22 C56 28 48 28 44 22 Z" fill="#eab308" stroke="#ca8a04" stroke-width="1.2"/>
+                        <line x1="44" y1="22" x2="52" y2="22" stroke="#0f172a" stroke-width="1.5"/>
+                        <!-- Right Solar Wing -->
+                        <rect x="46" y="32" width="22" height="12" rx="2" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.5" transform="rotate(-15 46 32)"/>
+                        <line x1="52" y1="32" x2="52" y2="44" stroke="#3b82f6" stroke-width="1" transform="rotate(-15 46 32)"/>
+                        <line x1="58" y1="32" x2="58" y2="44" stroke="#3b82f6" stroke-width="1" transform="rotate(-15 46 32)"/>
+                        <!-- Antenna Spikes -->
+                        <line x1="31" y1="12" x2="27" y2="4" stroke="#94a3b8" stroke-width="1.5"/>
+                        <circle cx="27" cy="4" r="1.5" fill="#ef4444"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Header Clock / Title Summary -->
+            <div class="skeuo-brand-block">
+                <div class="clock-display-skeuo">
+                    <span id="clock">10:00:45 AM</span>
+                    <span class="clock-date-skeuo" id="date-str">Sat, 21 Nov 2026</span>
+                    <div style="font-size:0.68rem; color:#64748b; font-weight:700; margin-top:2px;">
+                        <span id="trains-count">5,208</span> trains · <span id="stations-count">8,989</span> stations
+                        <span id="model-status-pill" style="display:none;"></span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 3D Tactile Search Console -->
+        <div class="skeuo-search-slab">
+            <div class="search-tabs-skeuo">
+                <button class="skeuo-tab" id="tab-find">
+                    <span class="tab-inset-light"></span> Find trains
+                </button>
+                <button class="skeuo-tab active" id="tab-track">
+                    <span class="tab-inset-light"></span> Track train
+                </button>
+            </div>
+
+            <div class="search-body-skeuo">
+                <!-- Track Train Mode -->
+                <div id="mode-track" class="search-mode active-mode">
+                    <div class="input-bezel full-width">
+                        <label>TRAIN NUMBER OR NAME</label>
+                        <input type="text" id="input-track" placeholder="Type train number or name..." value="12301 Howrah – New Delhi Rajdhani Express" autocomplete="off">
+                    </div>
+                    <button class="btn-skeuo-push" id="btn-search-track">
+                        <span class="btn-glare"></span>
+                        <span>Track live</span>
+                    </button>
+                </div>
+
+                <!-- Find Trains Mode -->
+                <div id="mode-find" class="search-mode">
+                    <div class="input-bezel">
+                        <label>FROM STATION</label>
+                        <input type="text" id="input-from" placeholder="Departure station name or code..." autocomplete="off">
+                    </div>
+                    <button class="btn-swap-skeuo" id="btn-swap" title="Swap stations">⇄</button>
+                    <div class="input-bezel">
+                        <label>TO STATION</label>
+                        <input type="text" id="input-to" placeholder="Destination station name or code..." autocomplete="off">
+                    </div>
+                    <button class="btn-skeuo-push" id="btn-search-find">
+                        <span class="btn-glare"></span>
+                        <span>Find trains</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Autocomplete Dropdown -->
+            <div id="autocomplete-suggestions" class="suggestions-container-skeuo" style="display: none;"></div>
+        </div>
+
+        <!-- Train Overview Title Row -->
+        <div class="train-summary-row">
+            <div class="summary-badge-group">
+                <span class="badge-num-3d" id="badge-train-id">12301</span>
+                <span class="badge-type-3d" id="badge-train-type">RAJDHANI EXPRESS</span>
+            </div>
+            <h1 class="train-main-headline" id="banner-train-name">Howrah – New Delhi Rajdhani</h1>
+            <div class="train-route-line" id="banner-train-meta">Howrah Jn (HWH) to New Delhi (NDLS) · 8 scheduled stops · 1,447 km</div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════════
+             HERO NEXT STOP & 2X2 METRIC CARDS (Exact match to uploaded image)
+             ══════════════════════════════════════════════════════════════════════ -->
+        <div class="telemetry-grid-3d">
+            <!-- Left: Hero Next Stop Card with 3D Sunburst & Weather Cloud -->
+            <div class="hero-next-slab">
+                <div class="slab-bevel-rim"></div>
+                
+                <!-- 3D Metallic Sunburst Rays SVG -->
+                <div class="sunburst-relief-wrap" aria-hidden="true">
+                    <svg class="sunburst-svg" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <g class="sun-rays-group">
+                            <!-- Radiating Rays -->
+                            <line x1="120" y1="20" x2="120" y2="40" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="120" y1="200" x2="120" y2="220" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="20" y1="120" x2="40" y2="120" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="200" y1="120" x2="220" y2="120" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="49" y1="49" x2="64" y2="64" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="176" y1="176" x2="191" y2="191" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="49" y1="191" x2="64" y2="176" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <line x1="176" y1="64" x2="191" y2="49" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- Diagonal Intermediate Rays -->
+                            <line x1="120" y1="10" x2="120" y2="55" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="75" y1="25" x2="90" y2="60" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="165" y1="25" x2="150" y2="60" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="30" y1="75" x2="65" y2="90" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="210" y1="75" x2="175" y2="90" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="30" y1="165" x2="65" y2="150" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="210" y1="165" x2="175" y2="150" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="75" y1="215" x2="90" y2="180" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="165" y1="215" x2="150" y2="180" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+                            <!-- Concentric Sun Rings -->
+                            <circle cx="120" cy="120" r="48" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="4 4" fill="none"/>
+                            <circle cx="120" cy="120" r="34" stroke="#d97706" stroke-width="2" fill="none"/>
+                            <circle cx="120" cy="120" r="18" fill="url(#sunGoldGrad)" stroke="#b45309" stroke-width="2"/>
+                        </g>
+                        <defs>
+                            <radialGradient id="sunGoldGrad" cx="0.4" cy="0.4" r="0.6">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="60%" stop-color="#f59e0b"/>
+                                <stop offset="100%" stop-color="#b45309"/>
+                            </radialGradient>
+                        </defs>
+                    </svg>
+                    <!-- Floating 3D Weather Cloud -->
+                    <div class="weather-cloud-3d">
+                        <svg width="110" height="58" viewBox="0 0 110 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M24 48H86C96 48 104 40 104 30C104 21 97 14 88 13C86 6 78 0 68 0C59 0 52 5 48 11C44 9 40 8 36 8C23 8 13 18 13 31C5 33 0 39 0 46C0 53 6 58 14 58H24" fill="url(#cloudGrad)" opacity="0.88" filter="drop-shadow(0 4px 10px rgba(0,0,0,0.5))"/>
+                            <defs>
+                                <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="58" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#e2e8f0"/>
+                                    <stop offset="60%" stop-color="#94a3b8"/>
+                                    <stop offset="100%" stop-color="#475569"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="next-tag-bezel">NEXT STOP</div>
+                
+                <h2 class="next-station-title-3d" id="next-stn-name">Gaya Jn</h2>
+                <div class="next-station-sub-3d">
+                    <span id="next-stn-code">GAYA</span> · Platform <span id="next-stn-platform">6</span> · <span id="next-stn-halt">3 min halt</span>
+                </div>
+
+                <!-- Expected Arrival Digital Bezel Display -->
+                <div class="expected-meter-frame">
+                    <div class="meter-inner-label">EXPECTED ARRIVAL</div>
+                    <div class="meter-content-row">
+                        <div class="digital-clock-inset">
+                            <span class="digital-time-digits" id="eta-pill-time">11:03 AM</span>
+                        </div>
+                        <div class="meter-info-side">
+                            <div class="countdown-big-text">in <span id="eta-pill-min">63 min</span></div>
+                            <div class="delay-subtitle-text" id="eta-diff-delay">15 min behind schedule</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Embossed Pill -->
+                <div class="after-station-emboss">
+                    <span class="after-badge-inset" id="after-tag-label">AFTER GAYA</span>
+                    <span class="after-desc-text" id="after-next-text">Mughal Sarai Jn · arrives 00:50 · 10 min halt</span>
+                </div>
+            </div>
+
+            <!-- Right: 2x2 Telemetry Cards (SPEED, DELAY, COVERED, REMAINING) -->
+            <div class="telemetry-2x2-slab">
+                <!-- 1. SPEED Card -->
+                <div class="tile-3d speed-tile">
+                    <div class="tile-header">
+                        <span class="tile-label-bezel">SPEED</span>
+                        <!-- Wind Swirl & Lightning Vector Graphic -->
+                        <div class="wind-lightning-wrap">
+                            <svg class="wind-anim" width="48" height="34" viewBox="0 0 60 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M4 14C16 14 28 8 38 12C44 14 46 22 40 24C34 26 30 20 34 16" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                                <path d="M8 24C20 24 30 20 42 22C48 23 52 28 48 32C44 34 40 31 43 27" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" fill="none"/>
+                                <path d="M48 4L40 16H48L42 28" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#eab308" filter="drop-shadow(0 0 6px #fde047)"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="tile-body-val">
+                        <span class="num-3d" id="val-speed">70</span>
+                        <span class="unit-text">km/h</span>
+                    </div>
+                    <div class="tile-footer-desc">Current GPS speed</div>
+                </div>
+
+                <!-- 2. DELAY Card (with realistic animated 3D Chronograph Stopwatch) -->
+                <div class="tile-3d delay-tile">
+                    <div class="tile-header">
+                        <span class="tile-label-bezel">DELAY</span>
+                        <!-- Realistic 3D Analog Stopwatch Chronograph -->
+                        <div class="chronograph-wrap" title="Chronograph Stopwatch">
+                            <svg class="stopwatch-svg" width="56" height="56" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Top Pushers -->
+                                <rect x="36" y="2" width="8" height="8" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+                                <rect x="56" y="8" width="6" height="6" rx="1.5" fill="#94a3b8" stroke="#334155" stroke-width="1.5" transform="rotate(25 56 8)"/>
+                                <!-- Metallic Bezel Rim -->
+                                <circle cx="40" cy="44" r="33" fill="url(#metalRimGrad)" stroke="#1e293b" stroke-width="2.5" filter="drop-shadow(0 3px 6px rgba(0,0,0,0.6))"/>
+                                <!-- Watch Face Dial -->
+                                <circle cx="40" cy="44" r="27" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                                <!-- Dials & Numbers -->
+                                <circle cx="40" cy="44" r="26" stroke="#475569" stroke-width="0.75" stroke-dasharray="1 3"/>
+                                <!-- Subdial (Small Seconds) -->
+                                <circle cx="40" cy="36" r="8" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+                                <line x1="40" y1="36" x2="40" y2="31" stroke="#334155" stroke-width="0.8"/>
+                                <circle cx="40" cy="52" r="8" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+                                <!-- Center Hub -->
+                                <circle cx="40" cy="44" r="2.5" fill="#0f172a"/>
+                                <!-- Animated Sweeping Second Hand -->
+                                <line class="stopwatch-hand" x1="40" y1="44" x2="40" y2="21" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round"/>
+                                <defs>
+                                    <linearGradient id="metalRimGrad" x1="10" y1="15" x2="70" y2="75" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#f1f5f9"/>
+                                        <stop offset="40%" stop-color="#94a3b8"/>
+                                        <stop offset="70%" stop-color="#cbd5e1"/>
+                                        <stop offset="100%" stop-color="#475569"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="tile-body-val">
+                        <span class="num-3d text-delay-crimson" id="val-delay">15</span>
+                        <span class="unit-text">min</span>
+                    </div>
+                    <div class="tile-footer-desc">Behind the timetable</div>
+                </div>
+
+                <!-- 3. COVERED Card (with 3D Embossed Checkmark Medallion) -->
+                <div class="tile-3d covered-tile">
+                    <div class="tile-header">
+                        <span class="tile-label-bezel">COVERED</span>
+                        <!-- 3D Checkmark Medallion -->
+                        <div class="medallion-badge-3d">
+                            <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="20" cy="20" r="18" fill="url(#greenMedallionGrad)" stroke="#052e16" stroke-width="2" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.5))"/>
+                                <circle cx="20" cy="20" r="14" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+                                <path d="M12 20L17 25L28 14" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="drop-shadow(0 1px 2px rgba(0,0,0,0.6))"/>
+                                <defs>
+                                    <linearGradient id="greenMedallionGrad" x1="8" y1="8" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#4ade80"/>
+                                        <stop offset="50%" stop-color="#16a34a"/>
+                                        <stop offset="100%" stop-color="#14532d"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="tile-body-val">
+                        <span class="num-3d" id="val-dist">426</span>
+                        <span class="unit-text">km</span>
+                    </div>
+                    <div class="tile-footer-desc" id="covered-ratio-desc">29% of 1,447 km</div>
+                </div>
+
+                <!-- 4. REMAINING Card (with 3D Golden Target Reticle & Flag) -->
+                <div class="tile-3d remaining-tile">
+                    <div class="tile-header">
+                        <span class="tile-label-bezel gold-tint">REMAINING</span>
+                        <!-- 3D Gold Target Crosshair & Flag -->
+                        <div class="reticle-flag-wrap">
+                            <svg class="reticle-svg" width="36" height="36" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="22" cy="22" r="18" stroke="#ca8a04" stroke-width="2" stroke-dasharray="2 3"/>
+                                <line x1="22" y1="2" x2="22" y2="9" stroke="#eab308" stroke-width="2"/>
+                                <line x1="22" y1="35" x2="22" y2="42" stroke="#eab308" stroke-width="2"/>
+                                <line x1="2" y1="22" x2="9" y2="22" stroke="#eab308" stroke-width="2"/>
+                                <line x1="35" y1="22" x2="42" y2="22" stroke="#eab308" stroke-width="2"/>
+                                <circle cx="22" cy="22" r="6" stroke="#ca8a04" stroke-width="1.5" fill="none"/>
+                                <!-- 3D Gold Flag -->
+                                <path d="M21 12H31L27 16L31 20H21V28" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="#eab308"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="tile-body-val">
+                        <span class="num-3d" id="val-remaining">1,021</span>
+                        <span class="unit-text">km</span>
+                    </div>
+                    <div class="tile-footer-desc" id="remaining-dest-desc">To New Delhi (NDLS)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════════
+             SCENIC MINIATURE DIORAMA ROUTE (Exact match with 3D Locomotive & Steam)
+             ══════════════════════════════════════════════════════════════════════ -->
+        <div class="route-diorama-slab">
+            <div class="diorama-top-row">
+                <h3 class="diorama-heading">Route</h3>
+                <div class="diorama-meta-info" id="route-progress-meta">
+                    <span id="route-pct-val">29%</span> of <span id="route-total-km">1,447</span> km covered · between <span id="route-between-info">Parasnath and Gaya Jn</span>
+                </div>
+            </div>
+
+            <!-- Scenic Countryside Rail Canvas -->
+            <div class="diorama-viewport-scroll">
+                <div class="diorama-stage" id="diorama-stage">
+                    <!-- Background Miniature Scenery (Clouds & Bushes) -->
+                    <div class="scenery-layer" aria-hidden="true">
+                        <div class="scenery-cloud sc-1">☁️</div>
+                        <div class="scenery-cloud sc-2">☁️</div>
+                        <div class="scenery-cloud sc-3">☁️</div>
+                        <div class="scenery-bush sb-1">🌳</div>
+                        <div class="scenery-bush sb-2">🌲</div>
+                        <div class="scenery-bush sb-3">🌳</div>
+                    </div>
+
+                    <!-- 3D Curved Rail Track Construction -->
+                    <div class="track-bed-assembly">
+                        <!-- Wooden Railway Ties / Sleepers (SVG) -->
+                        <svg class="track-rails-svg" width="100%" height="90" viewBox="0 0 960 90" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Left Embankment Swoop Curve -->
+                            <path class="rail-bed-shadow" d="M30 65 C90 15, 170 15, 260 65 L400 65 L930 65" stroke="#000000" stroke-width="12" stroke-opacity="0.35" stroke-linecap="round"/>
+                            <!-- Wooden Ties / Sleepers along curve -->
+                            <g class="sleepers-group">
+                                <line x1="45" y1="58" x2="55" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="75" y1="42" x2="88" y2="55" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="110" y1="28" x2="125" y2="40" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="150" y1="22" x2="162" y2="36" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="195" y1="28" x2="182" y2="42" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="235" y1="45" x2="222" y2="60" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <!-- Straight Track Ties -->
+                                <line x1="270" y1="58" x2="270" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="300" y1="58" x2="300" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="330" y1="58" x2="330" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="360" y1="58" x2="360" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="390" y1="58" x2="390" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="420" y1="58" x2="420" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                                <line x1="450" y1="58" x2="450" y2="72" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+                            </g>
+                            <!-- Twin Steel Rails -->
+                            <path class="steel-rail-upper" d="M30 60 C90 10, 170 10, 260 60 L930 60" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                            <path class="steel-rail-lower" d="M34 68 C94 18, 174 18, 264 68 L930 68" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+                            <!-- Dotted Path Extension -->
+                            <path class="dotted-extension" d="M420 64 L930 64" stroke="#64748b" stroke-width="2" stroke-dasharray="6 6"/>
+                        </svg>
+                    </div>
+
+                    <!-- 3D Electric Locomotive WAP-7 & Wagons Assembly -->
+                    <div class="train-assembly-3d" id="train-assembly-3d">
+                        <!-- Billowing Steam / Smoke Animation -->
+                        <div class="steam-chimney-smoke">
+                            <span class="puff p1"></span>
+                            <span class="puff p2"></span>
+                            <span class="puff p3"></span>
+                            <span class="puff p4"></span>
+                        </div>
+
+                        <!-- 3D Indian WAP-7 Style Locomotive Engine SVG -->
+                        <svg class="locomotive-svg" width="130" height="52" viewBox="0 0 160 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Trailing Passenger Coach -->
+                            <rect x="0" y="24" width="46" height="26" rx="4" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+                            <line x1="0" y1="36" x2="46" y2="36" stroke="#dc2626" stroke-width="3"/>
+                            <!-- Coach Windows -->
+                            <rect x="6" y="27" width="8" height="6" rx="1" fill="#0f172a"/>
+                            <rect x="18" y="27" width="8" height="6" rx="1" fill="#0f172a"/>
+                            <rect x="30" y="27" width="8" height="6" rx="1" fill="#0f172a"/>
+                            <!-- Coupler -->
+                            <rect x="44" y="38" width="10" height="5" fill="#475569"/>
+
+                            <!-- Main Electric Locomotive Engine -->
+                            <path d="M52 20C52 16 56 12 60 12H134C144 12 152 18 156 28L158 44C158 48 154 52 150 52H56C52 52 52 48 52 44V20Z" fill="url(#locoBodyGrad)" stroke="#1e293b" stroke-width="2.5"/>
+                            <!-- Red Racing Stripe -->
+                            <path d="M52 38H157L154 44H52V38Z" fill="#dc2626"/>
+                            <!-- Yellow Accent Line -->
+                            <path d="M52 44H154L150 48H52V44Z" fill="#facc15"/>
+                            <!-- Windshield Cabin -->
+                            <path d="M124 16H136L145 28H124V16Z" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                            <rect x="98" y="16" width="22" height="12" rx="2" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+                            <!-- Dual Pantographs (Roof Power Collector) -->
+                            <line x1="75" y1="12" x2="84" y2="4" stroke="#d97706" stroke-width="2"/>
+                            <line x1="84" y1="4" x2="93" y2="12" stroke="#d97706" stroke-width="2"/>
+                            <line x1="79" y1="4" x2="89" y2="4" stroke="#94a3b8" stroke-width="2.5"/>
+                            <!-- Twin Glowing Headlights -->
+                            <circle cx="154" cy="46" r="3" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+                            <circle cx="154" cy="46" r="1.5" fill="#ffffff"/>
+                            <!-- Wheels Bogie -->
+                            <circle cx="68" cy="54" r="5" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                            <circle cx="86" cy="54" r="5" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                            <circle cx="120" cy="54" r="5" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                            <circle cx="138" cy="54" r="5" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+                            <defs>
+                                <linearGradient id="locoBodyGrad" x1="52" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#f8fafc"/>
+                                    <stop offset="60%" stop-color="#cbd5e1"/>
+                                    <stop offset="100%" stop-color="#64748b"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+
+                        <!-- Attached Pill Badge -->
+                        <div class="train-loco-tag">
+                            <span class="face-dots">⊙ ⊙</span>
+                            <span id="loco-speed-tag">12301 · 70 km/h</span>
+                        </div>
+                    </div>
+
+                    <!-- Station Stop Nodes Along Route -->
+                    <div class="diorama-stations-row" id="diorama-stations-row">
+                        <!-- Stations injected dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diorama Footer Legend -->
+            <div class="diorama-footer-bar">
+                <div class="diorama-legend-dots">
+                    <span class="leg-pill"><span class="dot-icon departed"></span> Departed</span>
+                    <span class="leg-pill"><span class="dot-icon next-stop"></span> Next stop</span>
+                    <span class="leg-pill"><span class="dot-icon upcoming"></span> Upcoming</span>
+                </div>
+                <div class="diorama-gps-note" id="user-dist-legend">
+                    📡 GPS active · you are <span id="user-km-dist">479</span> km from the train
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════════
+             INTERACTIVE MAP CARD
+             ══════════════════════════════════════════════════════════════════════ -->
+        <div class="map-slab-3d">
+            <div class="map-bar-3d">
+                <div class="map-status-left">
+                    <span class="radar-dot"></span>
+                    <span class="map-bar-title">Live GPS Radar</span>
+                    <span class="map-coords-text" id="gs">Lat: 24.79, Lon: 84.99</span>
+                    <span id="ds" style="color:#4ade80; font-size:12px; font-weight:700;"></span>
+                </div>
+                <div id="map-quick-nav" class="map-buttons-group"></div>
+            </div>
+            <div class="map-container-relative">
+                <!-- Floating Direct Live Go to Train Action Controls -->
+                <div class="map-floating-train-ctrl">
+                    <button class="btn-direct-live-train" id="btn-direct-live-train" onclick="focusLiveTrain()" title="Go directly to live train location on map">
+                        <span class="live-ping-glow"></span>
+                        <span class="train-icon-spin">🚆</span>
+                        <span class="btn-text-content">
+                            <span class="btn-main-label">GO TO LIVE TRAIN</span>
+                            <span class="btn-sub-coords" id="floating-live-coords">Focus Live Location</span>
+                        </span>
+                    </button>
+                    <button class="btn-autofollow-toggle" id="btn-autofollow" onclick="toggleAutoFollow()" title="Auto-center map as train moves">
+                        🔄 Auto-Follow: <span id="autofollow-status">OFF</span>
+                    </button>
+                </div>
+                <div id="map"></div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════════
+             TACTILE TIMETABLE SECTION
+             ══════════════════════════════════════════════════════════════════════ -->
+        <div class="timetable-slab-3d">
+            <h3 class="timetable-heading-3d">Timetable</h3>
+            <div class="table-scroll-wrap">
+                <table class="skeuo-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 28%;">STATION</th>
+                            <th style="width: 12%;">ARRIVES</th>
+                            <th style="width: 12%;">DEPARTS</th>
+                            <th style="width: 14%;">HALT</th>
+                            <th style="width: 10%;">PLATFORM</th>
+                            <th style="width: 12%;">DISTANCE</th>
+                            <th style="width: 12%;">STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="timetable-body">
+                        <!-- Dynamic rows with glowing active next stop injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="skeuo-footer">
+            <div class="footer-capsule-glass">
+                Have a safe trip! · Safe Travels
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

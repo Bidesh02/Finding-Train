@@ -1,0 +1,12 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large generated ML model (>100 MB GitHub limit; regenerate via: python train_model.py)
+dynamic_eta_model.pkl
+
+# Local IDE / runtime / OS files
+.github/modernize/
+.DS_Store
+Thumbs.db
